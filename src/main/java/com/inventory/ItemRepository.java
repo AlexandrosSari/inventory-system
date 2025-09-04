@@ -2,18 +2,14 @@ package com.inventory;
 
 import java.util.*;
 
-/**
- * Repository class that demonstrates performance differences between ArrayList and HashSet
- * for contains() operations. This class maintains item names in both data structures
- * for comparison purposes.
- */
+
 public class ItemRepository {
     
     private final List<String> itemList;
     private final Set<String> itemSet;
     
     /**
-     * Creates a new ItemRepository with empty collections.
+     * Empty constructor
      */
     public ItemRepository() {
         this.itemList = new ArrayList<>();
@@ -22,8 +18,6 @@ public class ItemRepository {
     
     /**
      * Creates a new ItemRepository with initial items.
-     * 
-     * @param items collection of item names to initialize with
      */
     public ItemRepository(Collection<String> items) {
         this.itemList = new ArrayList<>(items);
@@ -32,29 +26,22 @@ public class ItemRepository {
     
     /**
      * Adds an item name to both collections.
-     * 
-     * @param itemName the name of the item to add
-     * @return true if the item was added (not already present in set)
      */
     public boolean addItem(String itemName) {
         if (itemName == null || itemName.isBlank()) {
             return false;
         }
-        
-        var trimmedName = itemName.strip(); // Using Java 11 String method
-        
-        // Add to list (allows duplicates)
+        var trimmedName = itemName.strip(); // avoiding unnecessary duplicates with blanks and spaces
+
         itemList.add(trimmedName);
-        
-        // Add to set (prevents duplicates)
+
+        // Adds the name if it is not already added and returns true.
+        // if name is already added then it returns false.
         return itemSet.add(trimmedName);
     }
     
     /**
      * Removes an item name from both collections.
-     * 
-     * @param itemName the name of the item to remove
-     * @return true if the item was removed from the set
      */
     public boolean removeItem(String itemName) {
         if (itemName == null) {
@@ -62,114 +49,90 @@ public class ItemRepository {
         }
         
         var trimmedName = itemName.strip();
-        
-        // Remove from list (removes first occurrence)
+
         itemList.remove(trimmedName);
-        
-        // Remove from set
+
         return itemSet.remove(trimmedName);
     }
     
     /**
      * Checks if an item exists using ArrayList.
-     * 
-     * @param itemName the name of the item to search for
-     * @return true if the item exists in the list
      */
     public boolean containsInList(String itemName) {
-        return itemName != null && itemList.contains(itemName.strip());
+        if (itemName!=null && itemList.contains(itemName.strip())){
+            return true;
+        }
+        return false;
     }
     
     /**
      * Checks if an item exists using HashSet.
-     * 
-     * @param itemName the name of the item to search for
-     * @return true if the item exists in the set
      */
     public boolean containsInSet(String itemName) {
-        return itemName != null && itemSet.contains(itemName.strip());
+        if (itemName!=null && itemSet.contains(itemName.strip())){
+            return true;
+        } return false;
     }
-    
-    /**
-     * Gets all unique item names from the set.
-     * 
-     * @return unmodifiable set of item names
-     */
-    public Set<String> getUniqueItems() {
-        return Collections.unmodifiableSet(itemSet);
+
+
+
+    /** This method compares the performance of contains() in both Arraylist and HastSet structure.
+     * * @param amount the amount to increase the quantity by
+     * */
+    public void comparePerformance(String name, int iterations){
+
+
+
+        //Performance for Arraylist
+        long listStart = System.nanoTime();
+        for (int i = 0; i < iterations; i++) {
+            containsInList(name);
+        }
+        long listDuration = System.nanoTime() - listStart;
+        long listTime = listDuration / iterations;
+
+
+        //Performance for Set
+        long setStart = System.nanoTime();
+        for (int i = 0; i < iterations; i++) {
+            containsInSet(name);
+        }
+        long setDuration = System.nanoTime() - setStart;
+        long setTime = setDuration / iterations;
+
+        System.out.println("ArrayList avg time in "+ iterations + " iterations: " + listTime + " ns");
+        System.out.println("HashSet avg time in "+ iterations +" iterations: " + setTime + " ns");
+
+
+        //Long.compare() returns 0 if listTime equals setTime, < 0 if listTime < setTime and > 0 if listTIme > setTime
+        if (Long.compare(listTime, setTime)<0){
+            System.out.println("Better performance goes to Arraylist with avg time "+Math.min(listTime,setTime)+" ns and difference "+Math.abs(listTime - setTime)+" ns.");
+        } else if (Long.compare(listTime,setTime)>0) {
+            System.out.println("Better performance goes to HashSet with avg time "+Math.min(listTime,setTime)+" ns and difference "+Math.abs(listTime - setTime)+" ns.");
+        }else System.out.println("The performance is equally good with avg time "+listTime+" for both.");
+
+
+
     }
-    
+
+
+
+    /**             EXTRAS              */
+
     /**
-     * Gets all item names from the list (may contain duplicates).
-     * 
-     * @return unmodifiable list of item names
-     */
-    public List<String> getAllItems() {
-        return Collections.unmodifiableList(itemList);
-    }
-    
-    /**
-     * Gets the number of unique items.
-     * 
-     * @return the size of the set
+     * Gets the number of unique items.(all items in itemSet because HashSet has no duplicates)
      */
     public int getUniqueItemCount() {
         return itemSet.size();
     }
-    
+
     /**
-     * Gets the total number of items (including duplicates).
-     * 
-     * @return the size of the list
+     * Gets the total number of items (all items in itemList).
      */
     public int getTotalItemCount() {
         return itemList.size();
     }
-    
-    /**
-     * Compares the performance of contains() operations between ArrayList and HashSet.
-     * This method performs multiple searches and measures the time taken.
-     * 
-     * @param searchItems list of items to search for
-     * @param iterations number of times to repeat the search
-     * @return PerformanceResult containing timing information
-     */
-    public PerformanceResult compareContainsPerformance(List<String> searchItems, int iterations) {
-        if (searchItems == null || searchItems.isEmpty() || iterations <= 0) {
-            return new PerformanceResult(0, 0, 0);
-        }
-        
-        // Warm up the JVM
-        for (int i = 0; i < 1000; i++) {
-            for (var item : searchItems) {
-                containsInList(item);
-                containsInSet(item);
-            }
-        }
-        
-        // Test ArrayList performance
-        long listStartTime = System.nanoTime();
-        for (int i = 0; i < iterations; i++) {
-            for (var item : searchItems) {
-                containsInList(item);
-            }
-        }
-        long listEndTime = System.nanoTime();
-        long listDuration = listEndTime - listStartTime;
-        
-        // Test HashSet performance
-        long setStartTime = System.nanoTime();
-        for (int i = 0; i < iterations; i++) {
-            for (var item : searchItems) {
-                containsInSet(item);
-            }
-        }
-        long setEndTime = System.nanoTime();
-        long setDuration = setEndTime - setStartTime;
-        
-        return new PerformanceResult(listDuration, setDuration, searchItems.size() * iterations);
-    }
-    
+
     /**
      * Clears all items from both collections.
      */
@@ -177,56 +140,16 @@ public class ItemRepository {
         itemList.clear();
         itemSet.clear();
     }
-    
-    /**
-     * Result class for performance comparison.
-     */
-    public static class PerformanceResult {
-        private final long listDurationNanos;
-        private final long setDurationNanos;
-        private final int totalOperations;
-        
-        public PerformanceResult(long listDurationNanos, long setDurationNanos, int totalOperations) {
-            this.listDurationNanos = listDurationNanos;
-            this.setDurationNanos = setDurationNanos;
-            this.totalOperations = totalOperations;
-        }
-        
-        public long getListDurationNanos() {
-            return listDurationNanos;
-        }
-        
-        public long getSetDurationNanos() {
-            return setDurationNanos;
-        }
-        
-        public double getListDurationMillis() {
-            return listDurationNanos / 1_000_000.0;
-        }
-        
-        public double getSetDurationMillis() {
-            return setDurationNanos / 1_000_000.0;
-        }
-        
-        public int getTotalOperations() {
-            return totalOperations;
-        }
-        
-        public double getSpeedupFactor() {
-            return setDurationNanos > 0 ? (double) listDurationNanos / setDurationNanos : 0.0;
-        }
-        
-        @Override
-        public String toString() {
-            return String.format("PerformanceResult{" +
-                    "ArrayList: %.2f ms, " +
-                    "HashSet: %.2f ms, " +
-                    "Operations: %d, " +
-                    "Speedup: %.2fx}",
-                    getListDurationMillis(),
-                    getSetDurationMillis(),
-                    totalOperations,
-                    getSpeedupFactor());
-        }
+
+    @Override
+    public String toString() {
+        return "ItemRepository{" +
+                "totalItems=" + getTotalItemCount() +
+                ", uniqueItems=" + getUniqueItemCount() +
+                ", allItems=" + itemList +
+                ", uniqueSet=" + itemSet +
+                '}';
     }
+
+
 }
